@@ -57,8 +57,8 @@ Odd-numbered new videos get Brand2(next_line="Next: FACT NNN · <next question>"
 - `engine/hold_zombie.py` (zombie outbreak doubling, Marketing 21 Nov): DROPPED 27 Nov. #031 (lily pads) is a doubling fact, so a second doubling video before 30 Nov would look templated (T&S 24 Nov item 3), and the trend is past its day 4-10 peak (from 16 Nov).
 
 ## Committed next
-- FACT 034 posted 28 Nov 10:00 as committed (cells, 950,643 years).
-- "2026 in seconds: how many did you spend asleep?" (research-scan 26 Nov): post 2-4 Dec, human-scale, 8 h premise on screen, no Spotify name or look.
+- **FACT 040 = "2026: how many seconds did you sleep?"** (committed by #039's teaser, 1 Dec; research-scan 26 Nov): post 2 Dec 10:00, human-scale, 8 h premise on screen (2026 = 31,536,000 s; asleep 10,512,000 s), no Spotify name or look.
+- No runs on 29 and 30 Nov (no commits, nothing in Buffer): no posts those two days; the 1 Dec run restarted at #037.
 - Geminids speed fact: 12-13 Dec (T&S cleared; record NASA's figure first).
 
 ## Open incidents
