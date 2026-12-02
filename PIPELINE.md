@@ -40,6 +40,7 @@ Preview at least six frames (hook, each milestone label, just before the STOP, t
 - text: question, blank line, answer + source + 3-4 hashtags.
 - metadata: instagram {type: "reel", shouldShareToFeed: true, isAiGenerated: false}; tiktok {title: question, isAiGenerated: false}; youtube {title: question, categoryId: "27", madeForKids: false, privacy: "public", isAiGenerated: false}.
 - Code-rendered animation: never mark as AI-generated.
+- Caption ends with a last line "Source: <named source>" on all three platforms (competitor scan 1 Dec; from #040).
 - YouTube: Buffer refuses a 3rd YouTube post on the same day ("maximum number of posts YouTube allows in a day (2)", 24 Nov). Under option A (applied 25 Nov) the 14:00 video goes to TikTok + Instagram only; no YouTube backlog.
 - YouTube's send-time limit is a **rolling 24 h window of 2** (#025's 25 Nov 10:00 copy failed with "The daily posting limit for this channel has been reached!" while 24 Nov's 10:00 and 14:00 Shorts were < 24 h old). Before queueing a YouTube copy, count YouTube posts sent or queued in the 24 h before its dueAt (use actual sentAt; Buffer sends 1-5 min late): at most 1 allowed. If needed, move only the YouTube copy up to 20 min later inside its slot (26 Nov: #030 YouTube 18:10 because #027 went out 25 Nov 17:05 UTC; 28 Nov: #036 YouTube 18:20 because #033 went out 27 Nov 17:15:32 UTC, so 18:15 would still have been inside the window). Never retry a failed YouTube copy inside 24 h.
 - Instagram first comment (metadata.instagram.firstComment) is refused on Buffer's free plan ("First comment requires a paid plan", 25 Nov): put the guess question at the end of the caption instead.
@@ -57,7 +58,7 @@ Odd-numbered new videos get Brand2(next_line="Next: FACT NNN · <next question>"
 - `engine/hold_zombie.py` (zombie outbreak doubling, Marketing 21 Nov): DROPPED 27 Nov. #031 (lily pads) is a doubling fact, so a second doubling video before 30 Nov would look templated (T&S 24 Nov item 3), and the trend is past its day 4-10 peak (from 16 Nov).
 
 ## Committed next
-- **FACT 040 = "2026: how many seconds did you sleep?"** (committed by #039's teaser, 1 Dec; research-scan 26 Nov): post 2 Dec 10:00, human-scale, 8 h premise on screen (2026 = 31,536,000 s; asleep 10,512,000 s), no Spotify name or look.
+- FACT 040 (2026 asleep) posted 2 Dec 10:00 as committed. #041 teaser commits **FACT 042 = horizon** (made and queued the same day).
 - No runs on 29 and 30 Nov (no commits, nothing in Buffer): no posts those two days; the 1 Dec run restarted at #037.
 - Geminids speed fact: 12-13 Dec (T&S cleared; record NASA's figure first).
 
