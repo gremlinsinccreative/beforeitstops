@@ -52,13 +52,15 @@ Preview at least six frames (hook, each milestone label, just before the STOP, t
 - Re-check hours with Metricool getBestTimeToPostByNetwork weekly; change slots only when the account's own data supports it.
 
 ## Next-up teaser A/B test (claude/next-up-research.md)
-Odd-numbered new videos get Brand2(next_line="Next: FACT NNN · <next question>") (shown 1.9-0.5 s before the end, gone before the loop); even-numbered ones don't. Mark "+teaser" in `how`. After 10 videos compare full-watch %, average watch time, profile views and follows.
+Closed after #043 (Analytics 2 Dec item 4: 8 v 8, no clear effect; final read 5 Dec): from #044 no teaser line unless HQ or Marketing says otherwise. Until then: odd-numbered new videos got Brand2(next_line="Next: FACT NNN · <next question>") (shown 1.9-0.5 s before the end, gone before the loop); even-numbered ones don't. Mark "+teaser" in `how`. After 10 videos compare full-watch %, average watch time, profile views and follows.
 
 ## Held facts
 - `engine/hold_zombie.py` (zombie outbreak doubling, Marketing 21 Nov): DROPPED 27 Nov. #031 (lily pads) is a doubling fact, so a second doubling video before 30 Nov would look templated (T&S 24 Nov item 3), and the trend is past its day 4-10 peak (from 16 Nov).
 
 ## Committed next
-- FACT 040 (2026 asleep) posted 2 Dec 10:00 as committed. #041 teaser commits **FACT 042 = horizon** (made and queued the same day).
+- #043 (last teaser) commits **FACT 044 = Arctic tern** (made and queued 3 Dec 14:00).
+- Follow-line test (Analytics 1-2 Dec): starts on the first run on/after 4 Dec, alternate whole days with/without one follow-reason line at the caption end; log "follow line: yes/no" in state/notes.csv.
+- Winter solstice fact (research-scan 3 Dec): 20 or 21 Dec, daylight hours in Brussels from a named almanac source.
 - No runs on 29 and 30 Nov (no commits, nothing in Buffer): no posts those two days; the 1 Dec run restarted at #037.
 - Geminids speed fact: 12-13 Dec (T&S cleared; record NASA's figure first).
 
