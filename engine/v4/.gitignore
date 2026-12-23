@@ -1,0 +1,11 @@
+# build outputs (sim data, frames, binaries, intermediate audio/video); posted files live in v/
+out/
+fr*/
+sb*/
+test/
+flip3
+flip4
+*.wav
+silent*.mp4
+BIS_v4_*.mp4
+p.jpg
