@@ -10,11 +10,11 @@ def lay(L,k):
         f=F(int(s*(1+.10*(1-k)))); d.text((W/2,y),t,font=f,fill=c+(int(255*min(1,k*1.6)),),anchor='mt',stroke_width=9,stroke_fill=(0,0,0,int(255*min(1,k*1.6)))); y+=int(s*1.22)
     a=np.array(im); return a[...,2::-1],a[...,3:]
 yy,xx=np.mgrid[0:H,0:W]; vg=(255*(1-.36*np.clip((np.hypot((xx-W/2)/W,(yy-H/2)/H)-.36)/.40,0,1)**2)).astype('u1'); vg=cv2.merge([vg]*3); rng=np.random.default_rng(1); gr=[cv2.resize(rng.normal(0,1,(H//2,W//2)).astype('f4'),(W,H)) for _ in range(5)]
-p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {FP} -i - -c:v libx264 -crf 19 -preset medium -pix_fmt yuv420p s.mp4'.split(),stdin=subprocess.PIPE); g=0
+p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {FP} -i - -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p s.mp4'.split(),stdin=subprocess.PIPE); g=0
 for n,N in SH:
     for i in range(N):
         u=cv2.resize(cv2.imread(f'fr/{n}_{i:03d}.jpg'),(W,H),interpolation=cv2.INTER_LANCZOS4); u=cv2.addWeighted(u,1.35,cv2.GaussianBlur(u,(0,0),1.7),-.35,0)
-        q=cv2.resize(u,(W//4,H//4),interpolation=cv2.INTER_AREA); hi=cv2.subtract(q,(150,150,150,0)); u=cv2.add(u,cv2.resize(cv2.add(cv2.GaussianBlur(hi,(0,0),6),cv2.GaussianBlur(hi,(0,0),24)),(W,H))); u=cv2.multiply(u,vg,scale=1/255.); u=np.clip(u.astype('i2')+(gr[g%5]*2.2)[...,None].astype('i2'),0,255).astype('u1')
+        q=cv2.resize(u,(W//4,H//4),interpolation=cv2.INTER_AREA); hi=cv2.subtract(q,(205,205,205,0)); u=cv2.addWeighted(u,.94,cv2.resize(cv2.add(cv2.GaussianBlur(hi,(0,0),6),cv2.GaussianBlur(hi,(0,0),24)),(W,H)),.75,0); u=cv2.multiply(u,vg,scale=1/255.); u=np.clip(u.astype('i2')+(gr[g%5]*2.2)[...,None].astype('i2'),0,255).astype('u1')
         for a,b,L in T:
             if a<=g<b:
                 k=min(1,(g-a+1)/5); c,al=lay(L,k); u=(u*(1-al/255.)+c*(al/255.)).astype('u1')
