@@ -89,7 +89,7 @@ def folk(y0,x,seed=0):
     for k in range(7):
         if q_.random()<.85:
             y=y0-3.5+k*1.17+q_.uniform(-.1,.1)
-            for sx in (-1,1): h=sphere(.115,(x+sx*1.275,y,2.86),m,16); h.scale=(.12,1,1.15); b=sphere(.21,(x+sx*1.275,y,2.58),m,16); b.scale=(.08,1,.62); c=cyl(.15 if q_.random()<.5 else .09,.03,(x+sx*1.276,y,2.95),m,seg=16); c.scale=(.1,1,1); P+=[h,b,c]
+            for sx in (-1,1): h=sphere(.105,(x+sx*1.292,y,2.86),m,20); h.scale=(.10,1.35,1.25); b=sphere(.22,(x+sx*1.292,y,2.55),m,20); b.scale=(.05,1.35,.8); hat=q_.random()<.6; c=box((.02,.38 if hat else .24,.03),(x+sx*1.297,y,2.945 if hat else 2.96),m); d_=box((.02,.22,.10),(x+sx*1.297,y,3.0),m); P+=[d_] if hat else []; P+=[h,b,c]
     return P
 def newcars(TR):
     y_=TR.location.y; TR.location.y=0; bpy.context.view_layer.update()
@@ -150,7 +150,7 @@ def swapkey():
         if o.type=='MESH' and abs(o.location.x+.17)<.05 and abs(o.location.y-.24)<.1 and o.location.z>.79 and not o.parent: bpy.data.objects.remove(o,do_unlink=True)
 def press(m,n):
     b=m.acc.get('hand_r',Quaternion()).copy(); v=0
-    for g in range(n+1): t=MO[(g//3)%16]; v+=(t-v)*.65; m.acc['hand_r']=b.copy(); m.rot('hand_r',(1,0,0),3.0*v,g); m.rot('head',(0,0,1),5*math.sin(g*.05),g); m.rot('spine_02',(1,0,0),1.0*math.sin(g*.13),g)
+    for g in range(n+1): t=MO[(g//3)%16]; v+=(t-v)*.65; m.acc['hand_r']=b.copy(); m.rot('hand_r',(1,0,0),3.0*v,g); m.rot('head',(0,0,1),5*math.sin(g*.05),g); m.rot('spine_02',(1,0,0),(0 if WHICH=='s08' else 1.0)*math.sin(g*.13),g)
 TW=float(os.environ.get('TW','75'))
 n=NN; MBLUR=.45; PART='snow'; NEAR=9
 if WHICH=='s01':
@@ -217,6 +217,7 @@ if WHICH in('s05','s06','s16'):
             for g in range(n+1): TR.location.y=16-17.5*g/n; TR.keyframe_insert('location',index=1,frame=g)
             camera([(0,(-2.5,-5.6,.75),(.75,3.5,3.0)),(1,(-2.2,-5.0,1.05),(.15,3.0,2.5))],lens=25,n=n,fstop=4,focus=8.,shake=.045)
         else:
+            MBLUR=.10
             for g in range(n+1): TR.location.y=-11-13*g/n; TR.keyframe_insert('location',index=1,frame=g)
             camera([(0,(-5.4,-1.2,1.9),(0,5.5,2.7)),(1,(-4.6,-.2,2.1),(0,5.0,2.75))],lens=27,n=n,fstop=2.8,focus=6.,shake=.03)
             
@@ -224,10 +225,10 @@ if WHICH=='s08':
     PART='dust'; NEAR=.8; MBLUR=0
     quiet_office(); 
     swapkey()
-    e,a=leaf_key((-.17,.27,.79)); tapkey(a,n); hands(MEN[-1],(-.153,.184,.850),(.46,.42,.83)); press(MEN[-1],n); s_=bpy.context.scene; s_.frame_set(30); print('TIP',wpos(MEN[-1],'index_03_r'),'HEAD',wpos(MEN[-1],'hand_r')); pulses(lambda t:(-.17+.02*math.sin(t*9)+.55*t*t,.33+.9*t,.81+.02*math.sin(t*7)+.25*t*t),n,cnt=46,r=.0052)
+    e,a=leaf_key((-.17,.27,.79)); tapkey(a,n); hands(MEN[-1],(-.166,.191,.8605),(.46,.42,.83)); press(MEN[-1],n); s_=bpy.context.scene; s_.frame_set(30); print('TIP',wpos(MEN[-1],'index_03_r'),'HEAD',wpos(MEN[-1],'hand_r')); pulses(lambda t:(-.17+.02*math.sin(t*9)+.55*t*t,.33+.9*t,.81+.02*math.sin(t*7)+.25*t*t),n,cnt=46,r=.0052)
     m=MEN[-1]
-    point((-.40,.02,1.02),1.5,(1,.62,.28),.05)
-    camera([(0,(-.47,-.03,.93),(-.16,.27,.835)),(1,(-.33,.00,.885),(-.155,.27,.84))],lens=34,n=n,fstop=5.6,focus=.33,shake=.0012)
+    point((-.44,.10,1.00),.45,(1,.62,.28),.05)
+    camera([(0,(-.36,-.06,.945),(-.165,.235,.840)),(1,(-.27,-.035,.905),(-.165,.225,.846))],lens=34,n=n,fstop=5.6,focus=.33,shake=.0012)
 if WHICH=='s09':
     train(); strip_steam()
     for o in list(bpy.data.objects):

@@ -16,12 +16,12 @@ def proj(p,L):
     M=np.array(L['m']); c=(M[:3,:3]@p.T).T+M[:3,3]; z=-c[:,2]; f=L['lens']/36*960; z_=np.maximum(z,1e-3); return 270+f*c[:,0]/z_,480-f*c[:,1]/z_,z,f
 def cam(L): M=np.array(L['m']); return -M[:3,:3].T@M[:3,3]
 def parts(J,i):
-    k=J['part']; near=J['near']; L=J['log'][i]; B=near*1.5; lay=np.zeros((960,540,3),'u1'); n={'snow':900,'ember':760,'dust':260}[k]; C=cam(L)
+    k=J['part']; near=J['near']; L=J['log'][i]; B=near*1.5; lay=np.zeros((960,540,3),'u1'); far=np.zeros((960,540,3),'u1'); n={'snow':900,'ember':760,'dust':260}[k]; C=cam(L)
     v={'snow':np.array([.9,-.35,-1.25]),'ember':np.array([.55,.0,.75]),'dust':np.array([.015,.0,.012])}[k]; am={'snow':.25,'ember':.35,'dust':.02}[k]
     def at(t): return P0[:n]*B+(v+PV[:n]*am*.6)*t[...,None]+np.stack([np.sin(PH[:n]+t*1.7),np.cos(PH[:n]*2+t*1.3),np.sin(PH[:n]*3+t*1.1)],1)*am*.35
     t=np.full(n,i/FP+5.); q=C+((at(t)-C)%B)-B/2; d=at(t)-at(t-.5/FP); L0=J['log'][max(0,i-1)]
     ax,ay,az,f=proj(q,L); bx,by,bz,_=proj(q-d,L); cx,cy,cz,_=proj(q-d,L0); bx=(bx+cx)/2; by=(by+cy)/2
-    r0={'snow':.011,'ember':.007,'dust':.0011*near}[k]
+    r0={'snow':.011,'ember':.007*min(1.,max(.16,near/9)),'dust':.0011*near}[k]
     for j in np.where((az>near*.05)&(az<near)&(ax>-30)&(ax<570)&(ay>-30)&(ay<990))[0]:
         coc=9*abs(near*.055/az[j]-.055/.6*.6)*(1 if k!='dust' else 1.5); r=f*r0*(.6+PS[j])/az[j]; R_=max(.7,r+min(9,coc)); a=min(1,(max(r,.7)/R_)**1.25)*min(1,(near-az[j])/near*3)
         if k=='ember': a*=.55+.45*np.sin(PH[j]*9+i*.7); c=(255,int(120+70*PS[j]),40)
@@ -29,8 +29,8 @@ def parts(J,i):
         else: a*=.42*(.5+.5*np.sin(PH[j]+i*.09)); c=(255,214,160)
         c=tuple(int(v_*max(0,a)) for v_ in c); p,q_=(int(ax[j]*8),int(ay[j]*8)),(int(bx[j]*8),int(by[j]*8))
         if np.hypot(p[0]-q_[0],p[1]-q_[1])>400: continue
-        cv2.line(lay,p,q_,c,max(1,int(round(R_*2))),cv2.LINE_AA,3)
-    return cv2.resize(lay,(W,H),interpolation=cv2.INTER_LINEAR)
+        cv2.line(lay if R_>1.6 else far,p,q_,c,max(1,int(round(R_*1.7))),cv2.LINE_AA,3)
+    lay=cv2.add(cv2.GaussianBlur(lay,(0,0),2.1),cv2.GaussianBlur(far,(0,0),.55)); return cv2.resize(lay,(W,H),interpolation=cv2.INTER_LINEAR)
 def rays(q,lx,ly,amt):
     h,w=q.shape[:2]; m=cv2.subtract(q,(150,150,150,0)); o=m; z=1.
     for k in range(5):
@@ -52,7 +52,7 @@ def text(s,i):
     if bx[2]==0: TC[key]=None; return None
     X,Yy,w,h=bx; r=(bx,cv2.merge([255-al[Yy:Yy+h,X:X+w]]*3),(a[Yy:Yy+h,X:X+w,:3].astype('u2')*al[Yy:Yy+h,X:X+w,None]//255).astype('u1'),cv2.merge([255-(sh[Yy:Yy+h,X:X+w]*.55).astype('u1')]*3)); TC[key]=r; return r
 def frame(s,i,g):
-    n=D[s]; J=JS.setdefault(s,json.load(open(f'fr/{s}.json'))); im=cv2.imread(f'fr/{s}_{i:03d}.jpg')[...,::-1]; u=cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4); u=cv2.addWeighted(u,1.45,cv2.GaussianBlur(u,(0,0),2),-.45,0)
+    n=D[s]; J=JS.setdefault(s,json.load(open(f'fr/{s}.json'))); im=cv2.imread(f'fr/{s}_{i:03d}.jpg')[...,::-1]; im=cv2.multiply(im,(GAIN[s],)*3+(0,)) if s in GAIN else im; u=cv2.resize(im,(W,H),interpolation=cv2.INTER_LANCZOS4); u=cv2.addWeighted(u,1.45,cv2.GaussianBlur(u,(0,0),2),-.45,0)
     pt=parts(J,i); u=cv2.add(u,pt)
     q=cv2.resize(u,(W//4,H//4),interpolation=cv2.INTER_AREA); hi=cv2.subtract(q,(185,185,185,0)); gl=cv2.addWeighted(cv2.GaussianBlur(hi,(0,0),5),.8,cv2.GaussianBlur(hi,(0,0),30),1.5,0); gl=cv2.multiply(gl,(1.,.72,.45,0)); st=cv2.multiply(cv2.GaussianBlur(hi,(0,0),40,sigmaY=.8),(.55,.75,1.,0))
     gl=cv2.addWeighted(gl,.75,st,.5,0)
@@ -60,19 +60,21 @@ def frame(s,i,g):
         lx,ly,lz=J['log'][i]['l'][0]; gl=cv2.addWeighted(gl,1,cv2.multiply(rays(q,lx,ly,1),(1.,.66,.38,0)),.42 if s not in('s13',) else .55,0)
     u=cv2.add(cv2.multiply(u,(.96,.96,.96,0)),cv2.resize(gl,(W,H)))
     if s=='s13':
-        k=i-10
+        k=i-10; r_,g_,b_=cv2.split(u); dd=cv2.subtract(cv2.subtract(r_,(60,0,0,0)),g_); g_=cv2.addWeighted(g_,1,dd,.42,0); u=cv2.merge([r_,g_,b_])
         if k>=0: fl=np.exp(-k/3.2)*1.1; u=cv2.addWeighted(u,1,np.full_like(u,(255,226,176)),min(1,fl),0); A=26*np.exp(-max(0,k-12)/11) if k>12 else 5*np.exp(-k/6); M=np.float32([[1.06,0,-.03*W+A*np.sin(k*2.3)],[0,1.06,-.03*H+A*np.cos(k*2.9)]]); u=cv2.warpAffine(u,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     if s=='s14' and i<9: u=cv2.addWeighted(u,i/9.,np.zeros_like(u),0,0)
     u=cv2.LUT(cv2.merge([u[...,0],u[...,1],u[...,2]]),LUT); u=cv2.multiply(u,vg,scale=1/255.); u=cv2.addWeighted(u,1,gr[g%7],.40,-51)
+    if s in CROP:
+        z0,z1,cx,cy=CROP[s]; z=z0+(z1-z0)*i/n; u=cv2.warpAffine(u,np.float32([[z,0,W/2-cx*W*z],[0,z,H/2-cy*H*z]]),(W,H),flags=cv2.INTER_CUBIC)
     t=text(s,i)
     if t: (X,Yy,w,h),ia,c,sh=t; R=u[Yy:Yy+h,X:X+w]; R=cv2.multiply(R,sh,scale=1/255.); u=u.copy(); u[Yy:Yy+h,X:X+w]=cv2.add(cv2.multiply(R,ia,scale=1/255.),c)
     return u
-JS={}
+GAIN=dict(s08=.80,s11=.88,s18=1.06); JS={}; CROP=dict(s04=(1.30,1.42,.53,.42))
 if __name__=='__main__':
     if len(sys.argv)>1:
         for a in sys.argv[1:]: s,i=a.split(':'); cv2.imwrite(f'/tmp/f_{s}_{i}.jpg',frame(s,int(i),int(i))[...,::-1])
         sys.exit()
-    p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {FP} -i - -c:v libx264 -crf 18 -maxrate 14M -bufsize 28M -preset medium -pix_fmt yuv420p v.mp4'.split(),stdin=subprocess.PIPE); g=0
+    p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {FP} -i - -c:v libx264 -crf 20 -maxrate 9M -bufsize 18M -preset medium -pix_fmt yuv420p v.mp4'.split(),stdin=subprocess.PIPE); g=0
     for s,n in D.items():
         for i in range(n): p.stdin.write(np.ascontiguousarray(frame(s,i,g)).tobytes()); g+=1
     p.stdin.close(); p.wait(); print('frames',g,g/FP)

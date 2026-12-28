@@ -50,7 +50,7 @@ for p in range(4):
             for h in range(8 if p<3 else 16): put(MU,hat(),T_(b+h*(.5 if p<3 else .25)),(.10 if h%2 else .15),.35)
             if p>=2: [put(MU,hat(),T_(b+3.5+k/8.),.10+.02*k,.35) for k in range(4)]
 for s in ('s01','s05','s07','s08','s10','s13'): put(FX,hit(),st[s],.42 if s!='s13' else 0)
-r=tt(1.6); x=flt(no(1.6),400,6000)*(r/1.6)**3; put(FX,x,st['s12']-.45,.34)
+r=tt(1.6); x=flt(no(1.6),400,6000)*(r/1.6)**3; put(FX,x,st['s12']-.45,.30)
 # after the blast: music box
 q=60/86.; t0=st['s14']+.15
 for p in range(2):
@@ -102,10 +102,10 @@ for i,s in enumerate(LN):
     x,sr=sf.read(f'vo/l{i:02d}.wav'); x=resample_poly(x,2,1); x=flt(x,85); x=x+.35*flt(x,2500,7000); x/=np.abs(x).max(); x=np.tanh(x*1.9)/np.tanh(1.9)
     t=max(st[s]+(.06 if i else .0),prev+.05); put(VO,x,t,.62); prev=t+len(x)/48000; rep.append((s,round(t-st[s],2),round(prev,2),round(st[s]+D[s]/FP,2)))
 print(*rep,sep='\n')
-env=np.abs(VO[:,0]); w=int(.12*SR); env=np.convolve(env,np.ones(w)/w,'same'); duck=1/(1+np.minimum(env*14,3.2))
+env=np.abs(VO[:,0]); w=int(.12*SR); env=np.convolve(env,np.ones(w)/w,'same'); duck=1/(1+np.minimum(env*18,4.0))
 VO=rev(VO,.5,.05)
-t=np.arange(len(MU))/SR; MU*=np.interp(t,[0,END*.25,END*.5,END,END+1,DUR],[.72,.78,.95,1.25,1.0,1.0])[:,None]
-mix=MU*.62*duck[:,None]+FX*.62*(.25+.75*duck[:,None])+VO*1.35
+t=np.arange(len(MU))/SR; MU*=np.interp(t,[0,END*.25,END*.5,END,END+1,DUR],[.70,.62,.60,.72,.95,.95])[:,None]
+mix=MU*.62*duck[:,None]+FX*.62*(.10+.90*duck[:,None])+VO*1.35
 mix=mix[:N]; mix*=np.minimum(1,(DUR-np.arange(N)/SR)/.12)[:,None]; mix=np.tanh(mix*1.15); sf.write('mix.wav',mix*.8,SR)
 
 def lufs(p): 
@@ -114,6 +114,6 @@ g=-14-float(lufs('mix.wav')['input_i'])
 for _ in range(3):
     subprocess.run(f"ffmpeg -v error -y -i mix.wav -af volume={g}dB,aresample=192000,alimiter=limit=0.80:attack=4:release=90:level=0,aresample=48000 a.wav",shell=True); L=lufs('a.wav'); g+=-14-float(L['input_i'])
 print({k:L[k] for k in ('input_i','input_tp','input_lra')})
-rest=(MU[:N,0]*.62*duck[:N]+FX[:N,0]*.62*(.25+.75*duck[:N])); v=VO[:N,0]
+rest=(MU[:N,0]*.62*duck[:N]+FX[:N,0]*.62*(.10+.90*duck[:N])); v=VO[:N,0]
 for (s_,o_,e_,_) in rep:
     a_,b_=int((st[s_]+o_)*SR),int(e_*SR); bp=lambda x:flt(x,300,4000); print(s_,round(10*np.log10((bp(v[a_:b_])**2).mean()/(bp(rest[a_:b_])**2).mean()),1),end=' | ')
