@@ -1,88 +1,65 @@
-# layered, physically modelled foley for v4. Times come from the film's own frame map.
-import numpy as np, film9 as film, v9 as v4, times9 as TM
-from scipy.signal import butter,sosfilt,fftconvolve
-import soundfile as sf
-SR=48000; FP=24; TAIL=96/24+.25; N=int((film.N/FP+TAIL)*SR); rng=np.random.default_rng(7); L=np.zeros(N); RV=np.zeros(N)
-def bp(x,a,b,o=2): return sosfilt(butter(o,[a,min(b,23000)],'bandpass',fs=SR,output='sos'),x)
-def lp(x,f,o=2): return sosfilt(butter(o,f,'lowpass',fs=SR,output='sos'),x)
-def add(s,t,g=1.,rv=.18):
-    i=int(t*SR); 
-    if i<0: s=s[-i:]; i=0
-    s=s[:max(0,N-i)]; L[i:i+len(s)]+=g*s; RV[i:i+len(s)]+=g*rv*s
-def T(d): return np.arange(int(d*SR))/SR
-def env(t,a,d): return np.minimum(t/a,1)*np.exp(-t/d)
-def noise(d): return rng.standard_normal(int(d*SR))
-def modal(fs,ds,gs,d=1.2):
-    t=T(d); return sum(g*np.exp(-t/q)*np.sin(2*np.pi*f*t+rng.uniform(0,6)) for f,q,g in zip(fs,ds,gs))
-def bubble(f,d,rise=.6): t=T(d*6); return np.sin(2*np.pi*f*(t+rise*t*t/(2*d*6)))*env(t,.002,d)
-def glass(g=1): return g*modal([1830,3010,4475,6120,8240],[.30,.20,.13,.08,.05],[.5,.42,.3,.2,.12])
-def thump(f=70,d=.16): t=T(d*5); return np.sin(2*np.pi*(f*t+f*.9*.03*(1-np.exp(-t/.03))))*env(t,.002,d)
-def clank(): return modal([2650,4130,6900,9800],[.05,.04,.025,.015],[.6,.5,.35,.2],.4)+.4*bp(noise(.03),1500,9000).repeat(1)[:int(.03*SR)].sum()*0
-def ev(shot,cond):
-    k=0
-    for n,Ln,s0 in film.SH:
-        if n==shot:
-            for i in range(Ln):
-                if cond(film.sim(n,s0,i)): return (k+i)/FP
-        k+=Ln
-def start(shot):
-    k=0
-    for n,Ln,_ in film.SH:
-        if n==shot: return k/FP
-        k+=Ln
-shim=lambda d: modal([740,1190,1715,2390,3320],[.55,.42,.33,.22,.15],[.4,.38,.3,.2,.12],d)
-def drop(m,f,g):
-    add(thump(f,.30),m,1.7*g); add(bp(noise(.9),250,3500)*env(T(.9),.002,.09),m,.9*g); add(shim(1.6),m,.35*g,.5)
-    for _ in range(14): add(bubble(rng.uniform(260,900),rng.uniform(.012,.035)),m+.05+rng.exponential(.25),rng.uniform(.08,.22)*g)
-def floorhit(t,g): add(thump(60,.10),t,1.0*g); add(glass(.6),t,.4*g,.4); add(clank(),t,.35*g,.3)
-def rise(a,b):
-    d=max(b-a,.3); t=T(d); r=t/d; add((np.sin(2*np.pi*(38*t+16*t*t))*.8+.25*bp(noise(d+.01)[:len(t)],200,1400)*r)*r**2,a,.7,.3)
-def popup(t,f,g): add(thump(f,.16),t,1.4*g); add(bp(noise(.8),350,6000)*env(T(.8),.002,.07),t,.95*g); add(shim(1.8),t,.6*g,.6); add(bubble(170,.08,1.6),t+.04,.9*g)
-E1=lambda n,v: ev(n,lambda s:s>=v)
-def gloop(a,b,f0,g):
-    # thick-liquid drag: slow low groan with sticky bubble pops
-    d=max(b-a,.2); t=T(d); r=t/d
-    add((np.sin(2*np.pi*(f0*t-8*t*t))*.7+.3*bp(noise(d+.01)[:len(t)],120,700))*np.sin(np.pi*np.minimum(r,1))**.7,a,.55*g,.25)
-    for _ in range(int(3+6*d)): add(bubble(rng.uniform(140,320),rng.uniform(.03,.06),.3),a+rng.uniform(0,d),rng.uniform(.10,.22)*g)
-def whoosh_in(n,te,g):
-    d=min(.45,te-start(n)+.02); d=max(d,.2); t=T(d); sw=(t/d)**2.2
-    add(bp(noise(d),500,5000)*sw*.9+np.sin(2*np.pi*(900*t+500*t*t))*sw*.12,te-d,.6*g,.2)
-def plop(m,f,g):
-    add(thump(f,.22),m,1.3*g); add(bp(noise(.6),300,4200)*env(T(.6),.002,.07),m,.8*g); add(bubble(rng.uniform(380,520),.05,1.5),m+.03,.8*g); add(shim(1.2),m,.25*g,.5)
-    for _ in range(10): add(bubble(rng.uniform(300,1000),rng.uniform(.01,.03)),m+.04+rng.exponential(.2),rng.uniform(.07,.18)*g)
-def chime(t,g=.45): add(modal([523,784,1047,1568],[.7,.6,.5,.35],[.35,.3,.25,.12],2.),t,g,.6); add(shim(2.0),t-.05,.5,.7)
-def bubbletrail(a,b,g):
-    d=max(b-a,.2)
-    for _ in range(int(6+14*d)): add(bubble(rng.uniform(250,700),rng.uniform(.015,.04),1.0),a+rng.uniform(0,d),rng.uniform(.08,.2)*g)
-    rise(a,b)
-E=TM.events
-for n,f in (('wa',62),('ds',66),('et',58)):
-    ev_=E(n); te=E1(n,ev_['e']); whoosh_in(n,te,1.0); plop(te,f,1.0)
-    if ev_['k'] is not None:
-        tk=E1(n,ev_['k']); floorhit(tk,.8); add(thump(48,.16),tk+.02,.55)
-    if ev_['up'] is not None and n!='et':
-        tl=E1(n,ev_['lo']); tu=E1(n,ev_['up']); bubbletrail(tl+.05,tu,1.0); popup(tu,96,.8); chime(tu+.25)
-    if n=='et':
-        tk=E1(n,ev_['k']); t=T(1.4); add(np.sin(2*np.pi*(110*t-22*t*t))*env(t,.01,.5),tk+.15,.35,.4); add(thump(40,.35),tk+.15,.9)
-        bubbletrail(tk+.3,tk+1.6,.5)
-
-def lap(a,b,g):
-    d=max(b-a,.2); t=T(d); x=bp(noise(d+.01)[:len(t)],180,1200)*(.6+.4*np.sin(2*np.pi*1.7*t))
-    add(x*np.minimum(1,np.minimum(t/.2,(d-t)/.3)),a,.18*g,.3)
-    for _ in range(int(4*d)): add(bubble(rng.uniform(200,500),rng.uniform(.02,.05),.4),a+rng.uniform(0,d),rng.uniform(.05,.12)*g)
-for n in ('wa','ds'): lap(E1(n,TM.events(n)['up'])+.3,start(n)+dict(film.SH and [(x[0],x[1]) for x in film.SH])[n]/FP,1.0)
-tk=E1('et',TM.events('et')['k']); lap(tk+1.6,start('et')+78/FP,.7)
-c2=film.N/FP+38/FP; add(modal([440,660,880,1320],[1.2,1.0,.8,.5],[.3,.28,.2,.1],3.),c2,.5,.7); add(thump(55,.3),c2,.5); add(shim(3.0),c2+.1,.45,.8)
-# whooshes on the camera moves and fly-by
-for s in ('pan1','pan2'):
-    d=.62; t=T(d); e=np.sin(np.pi*t/d)**2; add(bp(noise(d),250,2600)*e,start(s)-.08,.55); add(lp(noise(d),180)*e,start(s)-.08,1.6)
-# chart ticks
-c=film.N/FP
-for k,q in enumerate((.12,.37,.62)): add(clank(),c+q,.35+.1*k,.3); add(thump(92-12*k,.08),c+q,.6+.25*k)
-t=T(N/SR); bed=sum(g*np.sin(2*np.pi*f*t+p)*(1+.35*np.sin(2*np.pi*r*t+p)) for f,g,r,p in ((55,.5,.11,0),(82.4,.35,.17,1),(110.3,.22,.13,2),(164.8,.09,.21,3))); L[:len(bed)]+=.10*bed*np.minimum(1,np.minimum(t/.4,(N/SR-t)/.5))
-add(modal([392,523,659,1047],[.9,.8,.7,.4],[.3,.3,.25,.1],2.),c+1.28,.45,.6); add(thump(60,.2),c+1.28,.6)
-ir=noise(.9)*np.exp(-T(.9)/.16); ir=bp(ir,250,7000); ir/=np.sqrt((ir**2).sum()); wet=fftconvolve(RV,ir)[:N]
-x=L+wet*.9+.004*lp(noise(N/SR+.01)[:N],300)*3
-x=np.tanh(x*1.25/np.percentile(np.abs(x),99.9)*.9); x=.92*x/np.abs(x).max(); d=int(.011*SR); R=np.concatenate([np.zeros(d),wet])[:N]; st=np.stack([x,x],1); st[:,1]+=.12*R/max(1e-6,np.abs(R).max()); st[:,0]-=.12*R/max(1e-6,np.abs(R).max())
-sf.write('v9.wav',np.clip(st,-.98,.98),SR)
-print('len',N/SR)
+"""Layered foley for Before It Stops #9 (quicksand). Timings from comp9's frame map. -> v9.wav"""
+import numpy as np, soundfile as sf
+from scipy.signal import butter, sosfilt
+import comp9 as C
+SR = 48000; FP = 24; N = int((C.N / FP + .3) * SR); rng = np.random.default_rng(9); L = np.zeros(N); RV = np.zeros(N)
+def bp(x, a, b, o=2): return sosfilt(butter(o, [a, min(b, 23000)], 'bandpass', fs=SR, output='sos'), x)
+def lp(x, f, o=2): return sosfilt(butter(o, f, 'lowpass', fs=SR, output='sos'), x)
+def hp(x, f, o=2): return sosfilt(butter(o, f, 'highpass', fs=SR, output='sos'), x)
+def T(d): return np.arange(int(d * SR)) / SR
+def env(t, a, d): return np.minimum(t / a, 1) * np.exp(-t / d)
+def noise(d): return rng.standard_normal(int(d * SR))
+def add(s, t, g=1., rv=.15):
+    i = int(t * SR); s = s[:max(0, N - i)]; L[i:i + len(s)] += g * s; RV[i:i + len(s)] += g * rv * s
+def tc(c): return c / FP
+def norm(x): return x / (np.abs(x).max() + 1e-9)
+def squelch(d=.22, f0=900, f1=250, g=1.):
+    t = T(d); x = noise(d); out = np.zeros_like(x); seg = 6
+    for k in range(seg):
+        a, b = int(k * len(x) / seg), int((k + 1) * len(x) / seg); f = f0 + (f1 - f0) * k / seg
+        out[a:b] = bp(x, f * .7, f * 1.4)[a:b]
+    bub = sum(np.sin(2 * np.pi * (f0 * .6 + 300 * rng.random()) * t * (1 + .8 * t)) * env(t - o, .002, .02) * (t > o) for o in rng.uniform(0, d * .7, 4))
+    return g * norm(out * env(t, .01, d * .45) + .35 * bub)
+def whoosh(d=.35, f=900, g=1.):
+    t = T(d); x = bp(noise(d), f * .5, f * 2); return g * norm(x * np.sin(np.pi * t / d) ** 2)
+def thud(f=55, d=.35):
+    t = T(d * 4); return norm(np.sin(2 * np.pi * f * t * (1 - .25 * t)) * env(t, .003, d) + .3 * lp(noise(d * 4), 300) * env(t, .002, .05))
+def bell(fs, d=1.6):
+    t = T(d); return norm(sum(np.sin(2 * np.pi * f * t) * np.exp(-t / (d * .35 * (440 / f) ** .3)) * (1 / (i + 1)) for i, f in enumerate(fs)) * np.minimum(t / .004, 1))
+def tick(f=3200): t = T(.05); return norm(np.sin(2 * np.pi * f * t) * env(t, .0005, .006) + .5 * hp(noise(.05), 3000) * env(t, .0003, .004))
+def pop(): t = T(.08); return norm(np.sin(2 * np.pi * (700 + 900 * t / .08) * t) * env(t, .002, .02))
+D = C.N / FP + .3
+# ambience: wind + far surf
+t = T(D); wind = lp(noise(D), 500) * (.6 + .4 * np.sin(2 * np.pi * t / 5.3) ** 2); surf = bp(noise(D), 200, 1600) * (.3 + .7 * np.sin(2 * np.pi * t / 7.1) ** 4)
+amb = norm(wind) * .07 + norm(surf) * .05; L[:len(amb)] += amb[:N]
+# hook: wet footsteps, step-in suck
+for c in (5, 16, 27, 38): add(squelch(.16, 700, 400), tc(c), .32)
+add(squelch(.55, 800, 140), tc(42), .55); add(thud(70, .2), tc(42), .25)
+# struggle: slurps, arm whooshes, tension drone
+c = 62
+while c < 205:
+    add(squelch(rng.uniform(.18, .32), rng.uniform(600, 1100), rng.uniform(160, 300)), tc(c), rng.uniform(.35, .55)); c += int(rng.integers(6, 11))
+for c in range(61, 200, 10): add(whoosh(.28, rng.uniform(600, 1300)), tc(c), .18)
+t = T(5.8); drone = norm(np.sin(2 * np.pi * 55 * t) + .5 * np.sin(2 * np.pi * 82.4 * t)) * np.minimum(t / 3, 1) * np.exp(-np.maximum(t - 5.2, 0) / .2)
+add(drone, tc(61), .12)
+add(thud(48, .5), tc(176), .42); add(pop(), tc(176), .2); add(pop(), tc(204), .2)
+t = T(1.0); creak = norm(bp(noise(1.0), 120, 400) * (1 + np.sin(2 * np.pi * 9 * t)) * np.sin(np.pi * t)); add(creak, tc(206), .3)
+add(thud(40, .6), tc(214), .5)
+# rewind: tape chirps
+t = T(.85); f = 1500 + 2500 * (t / .85); rew = norm(np.sin(2 * np.pi * np.cumsum(f) / SR) * (.6 + .4 * np.sign(np.sin(2 * np.pi * 18 * t))) + .5 * hp(noise(.85), 2500)) * np.sin(np.pi * t / .85)
+add(rew, tc(231), .35, 0)
+# round 2: calm wiggles, accelerating clock in the time-lapse, verdict bell, tide swell
+c2 = C.C2; add(pop(), tc(c2), .2)
+for k in range(0, 76, 14): add(squelch(.25, 500, 300), tc(c2 + 12 + k), .38)
+c = c2 + 30; step = 8.
+while c < c2 + 140: add(tick(3000 if int(c) % 2 else 2400), tc(c), .62, .05); c += step; step = max(2.2, step * .9)
+t = T(3.0); swell = norm(np.sin(2 * np.pi * 220 * t) + np.sin(2 * np.pi * 277.2 * t) + np.sin(2 * np.pi * 329.6 * t)) * np.minimum(t / 2.5, 1) * np.exp(-np.maximum(t - 2.6, 0) / .1)
+add(swell, tc(c2 + 90), .16)
+add(bell([523.3, 659.3, 784, 1046.5]), tc(c2 + 165), .38); add(thud(60, .25), tc(c2 + 165), .3)
+t = T(2.5); tide = norm(bp(noise(2.5), 150, 2500) * np.sin(np.pi * t / 2.5) ** 2); add(tide, tc(c2 + 182), .28)
+add(pop(), tc(C.END), .25); add(bell([392, 587.3], 1.2), tc(C.END + 2), .18)
+# small room/space reverb
+ir = rng.standard_normal(int(.9 * SR)) * np.exp(-np.arange(int(.9 * SR)) / SR / .25); from scipy.signal import fftconvolve
+mix = L + .25 * fftconvolve(RV, ir)[:N] / 40
+mix = mix / np.abs(mix).max() * .8
+sf.write('v9.wav', np.c_[mix, mix].astype('float32'), SR); print('sound', len(mix) / SR)
